@@ -82,7 +82,7 @@ export const XTH_CONFIG = {
   // ShaggyTech Proxy APIs (Replace apiKey with your real key)
   apis: {
     baseUrl: "https://free.shaggytech.online/api/proxy/v1",
-    apiKey: "shaggy_5236b99603ab629848f4503628d9a500",
+    apiKey: "shaggy_5236b99603ab629848f4503628d9a942",
     cacheTtlMs: 15 * 60 * 1000, // 15-minute cache to save API tokens
 
     // Sequential Movie Search Providers (Tries index 0 first; only calls next if 0 fails/empty)
