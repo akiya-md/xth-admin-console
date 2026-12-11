@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X Treme HUB — Admin Control Panel</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .admin-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+
+    .admin-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 12px;
+    }
+
+    .admin-table th,
+    .admin-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .admin-table th {
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .admin-input {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.85rem;
+    }
+
+    .admin-feed {
+      height: 260px;
+      overflow-y: auto;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-pitch);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .emoji-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .emoji-btn {
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 920px) {
+      .admin-grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .admin-table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="xth-container">
+    <div class="xth-section-header">
+      <div>
+        <h1 style="font-size:1.6rem;font-weight:800;">
+          <span data-i18n="navAdmin">Admin Panel</span>
+          <span class="badge-verified" style="margin-left:8px;">X Treme HUB</span>
+        </h1>
+        <p style="font-size:0.84rem;color:var(--text-secondary);">
+          Users (Email, Name, Google DP) • Green Badge + Scheduled Expiry • Live Global Chat • Last-24h DMs • Unlimited Admin Chat
+        </p>
+      </div>
+      <span class="btn btn-gold" style="font-size:0.78rem;">Unlimited Admin Quota</span>
+    </div>
+
+    <!-- Top Row: Users Directory + Green Verification Badge & Scheduled Expiry -->
+    <section class="admin-grid-2">
+      <div class="admin-card">
+        <h2 style="font-size:1.05rem;font-weight:700;">Registered / Logged-In Users</h2>
+        <p style="font-size:0.78rem;color:var(--text-secondary);">Shows Google DP, User Name, Email, and Green Verification status.</p>
+
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>User & DP</th>
+              <th>Email</th>
+              <th>Badge Status</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="admin-card">
+        <h2 style="font-size:1.05rem;font-weight:700;">Green Verification Badge & Scheduled Removal</h2>
+        <p style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:12px;">
+          Enter a username to grant the Green badge. Set Date & Time to auto-expire, or click Remove anytime.
+        </p>
+
+        <form id="verify-badge-form" style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label style="display:block;font-size:0.78rem;color:var(--text-secondary);margin-bottom:4px;">Target User Name or @Handle</label>
+            <input type="text" id="verify-username-input" class="admin-input" placeholder="e.g. Kusal Perera or @kusal_xth" required />
+          </div>
+
+          <div>
+            <label style="display:block;font-size:0.78rem;color:var(--text-secondary);margin-bottom:4px;">
+              Scheduled Expiry Date & Time (Optional — leave empty for permanent until removed)
+            </label>
+            <input type="datetime-local" id="verify-expiry-input" class="admin-input" />
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+            <button type="submit" class="btn btn-primary" style="padding:8px 15px;font-size:0.82rem;">Grant Green Badge</button>
+            <button type="button" id="remove-badge-btn" class="btn btn-ghost" style="padding:8px 15px;font-size:0.82rem;">Remove Badge Now</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Middle Row: Live Global Chat Monitor + Last-24h DM Monitor -->
+    <section class="admin-grid-2">
+      <div class="admin-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <h2 style="font-size:1.05rem;font-weight:700;">Live Global Chat</h2>
+          <button type="button" id="admin-clear-global-btn" class="btn btn-ghost" style="padding:5px 10px;font-size:0.74rem;">Clear Now</button>
+        </div>
+        <div id="admin-global-feed" class="admin-feed"></div>
+      </div>
+
+      <div class="admin-card">
+        <h2 style="font-size:1.05rem;font-weight:700;">Private / Support Messages (Last 24h Only)</h2>
+        <p style="font-size:0.76rem;color:var(--text-secondary);">Older than 24 hours is hidden from Admin monitor; full threads auto-clear after 14 days.</p>
+        <div id="admin-24h-dm-feed" class="admin-feed"></div>
+      </div>
+    </section>
+
+    <!-- Bottom Row: Unlimited Admin Chat to Any User (Text, Links, Photos, Emojis) -->
+    <section class="admin-card">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+        <div>
+          <h2 style="font-size:1.08rem;font-weight:700;color:var(--accent-gold);">
+            ★ Unlimited Admin Direct Chat (Text, Links, Photos, Emojis)
+          </h2>
+          <p style="font-size:0.78rem;color:var(--text-secondary);">
+            Message any user without daily limits. Supports clickable links, photo uploads/URLs, and emojis.
+          </p>
+        </div>
+
+        <select id="admin-target-user-select" class="admin-input" style="max-width:260px;"></select>
+      </div>
+
+      <div id="admin-direct-feed" class="admin-feed"></div>
+
+      <div class="emoji-strip" id="admin-emoji-strip">
+        <button type="button" class="emoji-btn" data-emoji="🔥">🔥</button>
+        <button type="button" class="emoji-btn" data-emoji="⚡">⚡</button>
+        <button type="button" class="emoji-btn" data-emoji="🎬">🎬</button>
+        <button type="button" class="emoji-btn" data-emoji="✅">✅</button>
+        <button type="button" class="emoji-btn" data-emoji="👑">👑</button>
+        <button type="button" class="emoji-btn" data-emoji="🖤">🖤</button>
+      </div>
+
+      <form id="admin-direct-form" style="display:grid;grid-template-columns:2fr 1.5fr auto;gap:8px;align-items:center;">
+        <input
+          type="text"
+          id="admin-direct-text"
+          class="admin-input"
+          placeholder="Write message text, links (https://...), or emojis..."
+        />
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input
+            type="url"
+            id="admin-photo-url"
+            class="admin-input"
+            placeholder="Photo URL (optional)..."
+          />
+          <label class="btn btn-ghost" style="padding:8px 10px;font-size:0.76rem;white-space:nowrap;cursor:pointer;">
+            Photo
+            <input type="file" id="admin-photo-file" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+        <button type="submit" class="btn btn-gold" style="padding:9px 18px;">Send Admin Msg</button>
+      </form>
+      <div id="admin-photo-preview-note" style="font-size:0.75rem;color:var(--accent-green);margin-top:6px;"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { XTH_CONFIG } from "./js/config.js";
+    import { mountShell } from "./js/shell.js";
+
+    mountShell("admin.html");
+
+    const USERS_KEY = "xth_admin_users_directory";
+    const GLOBAL_MSGS_KEY = "xth_global_messages";
+    let uploadedPhotoDataUrl = "";
+
+    function getUsersDirectory() {
+      const seed = [
+        {
+          uid: "google_user_001",
+          name: "Kusal Perera",
+          handle: "@kusal_xth",
+          email: "kusal.perera@gmail.com",
+          photoURL: "https://api.dicebear.com/9.x/avataaars/svg?seed=Kusal",
+          isVerified: false,
+          verifiedUntil: null
+        },
+        {
+          uid: "u_cinema",
+          name: "Nimal Silva",
+          handle: "@nimal_xth",
+          email: "nimal.silva@gmail.com",
+          photoURL: "https://api.dicebear.com/9.x/avataaars/svg?seed=Nimal",
+          isVerified: true,
+          verifiedUntil: null
+        },
+        {
+          uid: "u_anime",
+          name: "Aya Takahashi",
+          handle: "@aya_anime",
+          email: "aya.takahashi@gmail.com",
+          photoURL: "https://api.dicebear.com/9.x/avataaars/svg?seed=Aya",
+          isVerified: false,
+          verifiedUntil: null
+        }
+      ];
+
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(USERS_KEY) || "null") || seed;
+      } catch {
+        list = seed;
+      }
+
+      // Include current session user if logged in
+      try {
+        const sessionUser = JSON.parse(localStorage.getItem("xth_current_user") || "null");
+        if (sessionUser && !list.some((u) => u.email === sessionUser.email)) {
+          list.unshift(sessionUser);
+        }
+      } catch {}
+
+      // Auto-expire scheduled badges whose date/time has passed
+      const nowMs = Date.now();
+      let changed = false;
+      const normalized = list.map((u) => {
+        if (u.isVerified && u.verifiedUntil && nowMs > new Date(u.verifiedUntil).getTime()) {
+          changed = true;
+          return { ...u, isVerified: false, verifiedUntil: null };
+        }
+        return u;
+      });
+
+      if (changed || !localStorage.getItem(USERS_KEY)) {
+        localStorage.setItem(USERS_KEY, JSON.stringify(normalized));
+      }
+      syncSessionUserBadge(normalized);
+      return normalized;
+    }
+
+    function saveUsersDirectory(list) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(list));
+      syncSessionUserBadge(list);
+    }
+
+    function syncSessionUserBadge(list) {
+      try {
+        const sessionUser = JSON.parse(localStorage.getItem("xth_current_user") || "null");
+        if (!sessionUser) return;
+        const match = list.find((u) => u.email === sessionUser.email || u.uid === sessionUser.uid);
+        if (match) {
+          sessionUser.isVerified = Boolean(match.isVerified);
+          sessionUser.verifiedUntil = match.verifiedUntil || null;
+          localStorage.setItem("xth_current_user", JSON.stringify(sessionUser));
+        }
+      } catch {}
+    }
+
+    function renderUsersAndSelect() {
+      const users = getUsersDirectory();
+      const tbody = document.getElementById("admin-users-tbody");
+      const targetSelect = document.getElementById("admin-target-user-select");
+
+      tbody.innerHTML = users
+        .map((u) => {
+          const expText = u.verifiedUntil
+            ? `<div style="font-size:0.7rem;color:var(--text-secondary);margin-top:3px;">Expires: ${new Date(u.verifiedUntil).toLocaleString()}</div>`
+            : "";
+          return `
+            <tr data-pick-user="${u.name}">
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <img src="${u.photoURL || XTH_CONFIG.brand.defaultAvatarFallback}" alt="${u.name}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" />
+                  <div>
+                    <div style="font-weight:700;">${u.name}</div>
+                    <div style="font-size:0.73rem;color:var(--text-muted);">${u.handle || ""}</div>
+                  </div>
+                </div>
+              </td>
+              <td style="color:var(--text-secondary);">${u.email}</td>
+              <td>
+                ${u.isVerified ? '<span class="badge-verified">Verified</span>' : '<span style="font-size:0.76rem;color:var(--text-muted);">Standard</span>'}
+                ${expText}
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      tbody.querySelectorAll("[data-pick-user]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const picked = row.getAttribute("data-pick-user") || "";
+          document.getElementById("verify-username-input").value = picked;
+        });
+      });
+
+      const prevSelected = targetSelect.value;
+      targetSelect.innerHTML = users
+        .map((u) => `<option value="${u.uid}">${u.name} (${u.email})</option>`)
+        .join("");
+      if (prevSelected && [...targetSelect.options].some((o) => o.value === prevSelected)) {
+        targetSelect.value = prevSelected;
+      }
+    }
+
+    function findUserIndexByInput(users, rawQuery) {
+      const q = rawQuery.trim().toLowerCase();
+      return users.findIndex(
+        (u) =>
+          u.name.toLowerCase() === q ||
+          (u.handle || "").toLowerCase() === q ||
+          u.email.toLowerCase() === q
+      );
+    }
+
+    document.getElementById("verify-badge-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rawName = document.getElementById("verify-username-input").value;
+      const expiryRaw = document.getElementById("verify-expiry-input").value;
+      const users = getUsersDirectory();
+      const idx = findUserIndexByInput(users, rawName);
+      if (idx === -1) {
+        alert("User not found in directory. Click a user row or enter exact name / @handle / email.");
+        return;
+      }
+      users[idx].isVerified = true;
+      users[idx].verifiedUntil = expiryRaw ? new Date(expiryRaw).toISOString() : null;
+      saveUsersDirectory(users);
+      renderUsersAndSelect();
+      renderAdminGlobalFeed();
+      alert(`Green Verification Badge granted to ${users[idx].name}.`);
+    });
+
+    document.getElementById("remove-badge-btn")?.addEventListener("click", () => {
+      const rawName = document.getElementById("verify-username-input").value;
+      const users = getUsersDirectory();
+      const idx = findUserIndexByInput(users, rawName);
+      if (idx === -1) {
+        alert("User not found.");
+        return;
+      }
+      users[idx].isVerified = false;
+      users[idx].verifiedUntil = null;
+      saveUsersDirectory(users);
+      renderUsersAndSelect();
+      renderAdminGlobalFeed();
+      alert(`Removed Green Verification Badge from ${users[idx].name}.`);
+    });
+
+    // Live Global Chat Monitor + Delete
+    function renderAdminGlobalFeed() {
+      const feed = document.getElementById("admin-global-feed");
+      let msgs = [];
+      try {
+        msgs = JSON.parse(localStorage.getItem(GLOBAL_MSGS_KEY) || "[]");
+      } catch {
+        msgs = [];
+      }
+
+      if (!msgs.length) {
+        feed.innerHTML = `<div style="color:var(--text-muted);font-size:0.82rem;margin:auto;">No global messages right now.</div>`;
+        return;
+      }
+
+      feed.innerHTML = msgs
+        .map(
+          (m) => `
+          <div class="msg-bubble msg-bubble--blue" style="max-width:100%;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
+            <div>
+              <div style="font-size:0.74rem;color:#93c5fd;margin-bottom:2px;">
+                <strong>${m.senderName}</strong> ${m.isVerified ? '<span class="badge-verified">Verified</span>' : ""}
+              </div>
+              <div style="font-size:0.84rem;">${(m.text || "").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+            </div>
+            <button type="button" class="btn btn-ghost" data-del-gm="${m.id}" style="padding:3px 8px;font-size:0.7rem;">Delete</button>
+          </div>
+        `
+        )
+        .join("");
+
+      feed.querySelectorAll("[data-del-gm]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mid = btn.getAttribute("data-del-gm");
+          const next = msgs.filter((x) => x.id !== mid);
+          localStorage.setItem(GLOBAL_MSGS_KEY, JSON.stringify(next));
+          renderAdminGlobalFeed();
+        });
+      });
+    }
+
+    document.getElementById("admin-clear-global-btn")?.addEventListener("click", () => {
+      localStorage.setItem(GLOBAL_MSGS_KEY, JSON.stringify([]));
+      renderAdminGlobalFeed();
+    });
+
+    // Last-24h DM Monitor
+    function renderLast24hDms() {
+      const feed = document.getElementById("admin-24h-dm-feed");
+      const cutoff24h = Date.now() - XTH_CONFIG.messaging.autoClear.adminPrivateMonitorHours * 60 * 60 * 1000;
+      const collected = [];
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith("xth_dm_thread_")) continue;
+        const threadId = key.replace("xth_dm_thread_", "");
+        try {
+          const list = JSON.parse(localStorage.getItem(key) || "[]");
+          list.forEach((m) => {
+            if (new Date(m.createdAt).getTime() >= cutoff24h) {
+              collected.push({ ...m, threadId });
+            }
+          });
+        } catch {}
+      }
+
+      collected.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+      if (!collected.length) {
+        feed.innerHTML = `<div style="color:var(--text-muted);font-size:0.82rem;margin:auto;">No private/support messages in the last 24 hours.</div>`;
+        return;
+      }
+
+      feed.innerHTML = collected
+        .map(
+          (m) => `
+          <div class="msg-bubble msg-bubble--gold" style="max-width:100%;">
+            <div style="font-size:0.72rem;color:var(--accent-gold);margin-bottom:2px;">
+              Thread: ${m.threadId} • <strong>${m.senderName}</strong> • ${new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </div>
+            <div style="font-size:0.84rem;">${(m.text || "").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    // Unlimited Admin Direct Chat (Text, Links, Photos, Emojis)
+    function formatRichAdminMessage(msg) {
+      const safeText = (msg.text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;">$1</a>');
+
+      const photoHtml = msg.photoSrc
+        ? `<img src="${msg.photoSrc}" alt="Admin Attachment" style="margin-top:8px;max-height:180px;border-radius:8px;border:1px solid var(--border-subtle);" />`
+        : "";
+
+      return `${safeText ? `<div style="font-size:0.85rem;">${safeText}</div>` : ""}${photoHtml}`;
+    }
+
+    function getAdminDirectThread(userUid) {
+      try {
+        return JSON.parse(localStorage.getItem(`xth_admin_dm_${userUid}`) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function renderAdminDirectFeed() {
+      const uid = document.getElementById("admin-target-user-select").value;
+      const feed = document.getElementById("admin-direct-feed");
+      const list = getAdminDirectThread(uid);
+
+      if (!list.length) {
+        feed.innerHTML = `<div style="color:var(--text-muted);font-size:0.82rem;margin:auto;">No admin messages sent to this user yet.</div>`;
+        return;
+      }
+
+      feed.innerHTML = list
+        .map(
+          (m) => `
+          <div class="msg-bubble msg-bubble--gold" style="max-width:92%;">
+            <div style="font-size:0.72rem;color:var(--accent-gold);margin-bottom:3px;">
+              <strong>Admin Support</strong> • ${new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </div>
+            ${formatRichAdminMessage(m)}
+          </div>
+        `
+        )
+        .join("");
+
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    document.getElementById("admin-target-user-select")?.addEventListener("change", renderAdminDirectFeed);
+
+    document.querySelectorAll("#admin-emoji-strip .emoji-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById("admin-direct-text");
+        input.value = `${input.value}${btn.getAttribute("data-emoji")}`;
+        input.focus();
+      });
+    });
+
+    document.getElementById("admin-photo-file")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedPhotoDataUrl = String(reader.result || "");
+        document.getElementById("admin-photo-preview-note").textContent = `Photo attached: ${file.name}`;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("admin-direct-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const uid = document.getElementById("admin-target-user-select").value;
+      const textInput = document.getElementById("admin-direct-text");
+      const urlInput = document.getElementById("admin-photo-url");
+
+      const text = (textInput.value || "").trim();
+      const photoSrc = uploadedPhotoDataUrl || (urlInput.value || "").trim();
+
+      if (!text && !photoSrc) return;
+
+      const list = getAdminDirectThread(uid);
+      list.push({
+        id: `adm_${Date.now()}`,
+        text,
+        photoSrc,
+        createdAt: new Date().toISOString()
+      });
+      localStorage.setItem(`xth_admin_dm_${uid}`, JSON.stringify(list));
+
+      // Also mirror into user's Admin Support thread & set green unread dot
+      const supportKey = `xth_dm_thread_admin_support`;
+      const supportList = JSON.parse(localStorage.getItem(supportKey) || "[]");
+      supportList.push({
+        id: `adm_sup_${Date.now()}`,
+        senderUid: "admin_support",
+        senderName: "Admin Support",
+        text: text || "[Photo Attachment]",
+        createdAt: new Date().toISOString()
+      });
+      localStorage.setItem(supportKey, JSON.stringify(supportList));
+      localStorage.setItem("xth_unread_dm_dot", "1");
+
+      textInput.value = "";
+      urlInput.value = "";
+      uploadedPhotoDataUrl = "";
+      document.getElementById("admin-photo-file").value = "";
+      document.getElementById("admin-photo-preview-note").textContent = "";
+
+      renderAdminDirectFeed();
+      renderLast24hDms();
+    });
+
+    renderUsersAndSelect();
+    renderAdminGlobalFeed();
+    renderLast24hDms();
+    renderAdminDirectFeed();
+  </script>
+</body>
+</html>
